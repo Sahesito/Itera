@@ -3,6 +3,7 @@ package com.itera.app.ui.theme
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 
 /** A container/content color pair used for tags and states. */
 @Immutable
@@ -43,16 +44,16 @@ val LightIteraColors = IteraColors(
 )
 
 val DarkIteraColors = IteraColors(
-    headerGradientStart = Color(0xFF4B3A9E),
-    headerGradientEnd = Color(0xFF2E2266),
-    upcoming = StatusColors(Color(0xFF222A3D), Color(0xFFB8C4E0)),
-    dueSoon = StatusColors(Color(0xFF4A3410), Color(0xFFFFCF7A)),
-    overdue = StatusColors(Color(0xFF5A1A28), Color(0xFFFF9AAB)),
-    completed = StatusColors(Color(0xFF12372B), Color(0xFF7FE0B5)),
-    noDeadline = StatusColors(Color(0xFF2A2735), Color(0xFFB3ACCB)),
-    priorityLow = StatusColors(Color(0xFF262C38), Color(0xFFAEB9CB)),
-    priorityMedium = StatusColors(Color(0xFF3B2A8F), Color(0xFFD3C6FF)),
-    priorityHigh = StatusColors(Color(0xFF5C2318), Color(0xFFFFB4A2)),
+    headerGradientStart = Color(0xFF3B4268),
+    headerGradientEnd = Color(0xFF272C4A),
+    upcoming = StatusColors(Color(0xFF232B3A), Color(0xFFB9CBEA)),
+    dueSoon = StatusColors(Color(0xFF3A3122), Color(0xFFF6D9A0)),
+    overdue = StatusColors(Color(0xFF3D2528), Color(0xFFF5B5BE)),
+    completed = StatusColors(Color(0xFF1F3329), Color(0xFFA9E3C4)),
+    noDeadline = StatusColors(Color(0xFF272A31), Color(0xFFB4BAC6)),
+    priorityLow = StatusColors(Color(0xFF262B33), Color(0xFFB7C0CF)),
+    priorityMedium = StatusColors(Color(0xFF2C2F4A), Color(0xFFC9CCFF)),
+    priorityHigh = StatusColors(Color(0xFF3E2A25), Color(0xFFF8C0B0)),
 )
 
 val LocalIteraColors = staticCompositionLocalOf { LightIteraColors }
@@ -76,4 +77,8 @@ fun subjectColorById(id: String?): SubjectColor =
 
 /** Soft tinted background for a subject card. */
 fun SubjectColor.container(darkTheme: Boolean): Color =
-    accent.copy(alpha = if (darkTheme) 0.22f else 0.12f)
+    accent.copy(alpha = if (darkTheme) 0.16f else 0.12f)
+
+/** In dark theme the subject accent is lightened toward a pastel tone. */
+fun SubjectColor.accentFor(darkTheme: Boolean): Color =
+    if (darkTheme) lerp(accent, Color.White, 0.35f) else accent

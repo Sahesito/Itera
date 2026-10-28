@@ -22,6 +22,7 @@ import com.itera.app.ui.theme.IteraShapes
 import com.itera.app.ui.theme.IteraTheme
 import com.itera.app.ui.theme.SubjectColor
 import com.itera.app.ui.theme.container
+import com.itera.app.ui.theme.accentFor
 
 /**
  * Base card. Pass [accentColor] for the vertical subject strip and
@@ -77,7 +78,13 @@ fun IteraCard(
 
 /** Soft tinted card background for a subject, adapted to the active theme. */
 @Composable
-fun SubjectColor.themedContainer(): Color {
-    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    return container(darkTheme = dark)
-}
+private fun isDarkSurface(): Boolean =
+    MaterialTheme.colorScheme.surface.luminance() < 0.5f
+
+/** Soft tinted card background for a subject, adapted to the active theme. */
+@Composable
+fun SubjectColor.themedContainer(): Color = container(darkTheme = isDarkSurface())
+
+/** Subject accent color, lightened to a pastel tone in dark theme. */
+@Composable
+fun SubjectColor.themedAccent(): Color = accentFor(darkTheme = isDarkSurface())
