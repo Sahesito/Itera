@@ -16,6 +16,7 @@ datastore = "1.2.1"
 workManager = "2.11.2"
 navigationCompose = "2.9.8"
 
+
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
