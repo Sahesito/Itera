@@ -304,4 +304,15 @@ class IteraDatabaseTest {
             context.deleteDatabase(name)
         }
     }
+
+    @Test
+    fun subject_names_are_compared_ignoring_case_but_not_against_themselves() {
+        runBlocking {
+            db.subjectDao().upsert(subject("math"))
+
+            assertEquals(1, db.subjectDao().countByName("CALCULUS", excludeId = ""))
+            assertEquals(0, db.subjectDao().countByName("calculus", excludeId = "math"))
+            assertEquals(0, db.subjectDao().countByName("Physics", excludeId = ""))
+        }
+    }
 }

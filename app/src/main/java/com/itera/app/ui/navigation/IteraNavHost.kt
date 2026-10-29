@@ -15,6 +15,7 @@ import com.itera.app.ui.components.EmptyState
 import com.itera.app.ui.theme.IteraMotion
 import com.itera.app.ui.theme.LocalReducedMotion
 import com.itera.app.ui.settings.SettingsScreen
+import com.itera.app.ui.subjects.SubjectsScreen
 
 @Composable
 fun IteraNavHost(
@@ -35,6 +36,7 @@ fun IteraNavHost(
         TopLevelDestination.entries.forEach { destination ->
             composable(destination.route) {
                 when (destination) {
+                    TopLevelDestination.Subjects -> SubjectsScreen()
                     TopLevelDestination.Settings -> SettingsScreen()
                     else -> TabPlaceholder(destination)
                 }
