@@ -53,6 +53,9 @@ import com.itera.app.ui.theme.subjectColorById
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import androidx.compose.material3.AlertDialog
+import androidx.compose.ui.Alignment
+import com.itera.app.ui.components.IteraCheckCircle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -222,20 +225,30 @@ fun ActivityEditorSheet(
             Section("Checklist") {
                 state.subtasks.forEach { subtask ->
                     key(subtask.id) {
-                        IteraTextField(
-                            value = subtask.title,
-                            onValueChange = { viewModel.onSubtaskTitleChange(subtask.id, it) },
-                            label = "Subtask",
-                            modifier = Modifier.fillMaxWidth(),
-                            trailingContent = {
-                                IconButton(onClick = { viewModel.onRemoveSubtask(subtask.id) }) {
-                                    Icon(
-                                        imageVector = Icons.Default.Close,
-                                        contentDescription = "Remove subtask",
-                                    )
-                                }
-                            },
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            IteraCheckCircle(
+                                checked = subtask.isDone,
+                                onCheckedChange = { viewModel.onSubtaskDoneChange(subtask.id, it) },
+                                contentDescription = "Subtask done",
+                            )
+                            IteraTextField(
+                                value = subtask.title,
+                                onValueChange = { viewModel.onSubtaskTitleChange(subtask.id, it) },
+                                label = "Subtask",
+                                modifier = Modifier.weight(1f),
+                                trailingContent = {
+                                    IconButton(onClick = { viewModel.onRemoveSubtask(subtask.id) }) {
+                                        Icon(
+                                            imageVector = Icons.Default.Close,
+                                            contentDescription = "Remove subtask",
+                                        )
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
                 IteraButton(
@@ -285,7 +298,37 @@ fun ActivityEditorSheet(
                 variant = IteraButtonVariant.Tertiary,
                 modifier = Modifier.fillMaxWidth(),
             )
+            if (state.id != null) {
+                IteraButton(
+                    text = "Delete activity",
+                    onClick = viewModel::onDeleteRequest,
+                    variant = IteraButtonVariant.Destructive,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
+    }
+
+    if (state.confirmingDelete) {
+        AlertDialog(
+            onDismissRequest = viewModel::onDeleteCancel,
+            title = { Text("Delete activity?") },
+            text = { Text("The activity, its checklist and its reminders will be removed.") },
+            confirmButton = {
+                IteraButton(
+                    text = "Delete",
+                    onClick = viewModel::onDeleteConfirm,
+                    variant = IteraButtonVariant.Destructive,
+                )
+            },
+            dismissButton = {
+                IteraButton(
+                    text = "Cancel",
+                    onClick = viewModel::onDeleteCancel,
+                    variant = IteraButtonVariant.Tertiary,
+                )
+            },
+        )
     }
 
     if (state.showDatePicker) {

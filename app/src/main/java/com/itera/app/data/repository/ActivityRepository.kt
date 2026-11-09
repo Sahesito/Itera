@@ -25,6 +25,9 @@ import java.time.Clock
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+import com.itera.app.data.local.entity.ActivityEntity as ActivityRow
+import com.itera.app.data.local.relation.SubtaskCount
+import kotlinx.coroutines.flow.combine
 
 sealed interface SaveActivityResult {
     data class Saved(val id: String, val deadlineChanged: Boolean) : SaveActivityResult
@@ -42,11 +45,14 @@ class ActivityRepository @Inject constructor(
     private val clock: Clock,
 ) {
     fun observeSummaries(): Flow<List<ActivitySummary>> =
-        activityDao.observeAll().map { list -> list.map { it.toSummary() } }
+        combine(activityDao.observeAll(), subtaskDao.observeCounts()) { activities, counts ->
+            activities.toSummaries(counts)
+        }
 
     fun observeSummariesBySubject(subjectId: String): Flow<List<ActivitySummary>> =
-        activityDao.observeBySubject(subjectId).map { list -> list.map { it.toSummary() } }
-
+        combine(activityDao.observeBySubject(subjectId), subtaskDao.observeCounts()) { activities, counts ->
+            activities.toSummaries(counts)
+        }
     suspend fun get(id: String): Activity? = activityDao.getDetails(id)?.toDomain()
 
     /** Creates the activity when the draft has no id, otherwise edits the existing one. */
@@ -132,5 +138,13 @@ class ActivityRepository @Inject constructor(
     suspend fun delete(id: String) {
         activityDao.deleteById(id)
         scheduler.cancel(id)
+    }
+
+    private fun List<ActivityRow>.toSummaries(counts: List<SubtaskCount>): List<ActivitySummary> {
+        val byActivity = counts.associateBy { it.activityId }
+        return map { entity ->
+            val count = byActivity[entity.id]
+            entity.toSummary(subtasksTotal = count?.total ?: 0, subtasksDone = count?.done ?: 0)
+        }
     }
 }

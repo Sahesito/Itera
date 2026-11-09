@@ -45,6 +45,7 @@ data class ActivityEditorState(
     val showTimePicker: Boolean = false,
     val error: EditorError? = null,
     val isSaving: Boolean = false,
+    val confirmingDelete: Boolean = false,
 )
 
 sealed interface DraftBuild {

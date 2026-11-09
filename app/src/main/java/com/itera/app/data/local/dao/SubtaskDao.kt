@@ -5,7 +5,7 @@ import androidx.room.Query
 import androidx.room.Upsert
 import com.itera.app.data.local.entity.SubtaskEntity
 import kotlinx.coroutines.flow.Flow
-
+import com.itera.app.data.local.relation.SubtaskCount
 @Dao
 interface SubtaskDao {
     @Query("SELECT * FROM activity_subtasks WHERE activityId = :activityId ORDER BY position ASC")
@@ -19,4 +19,10 @@ interface SubtaskDao {
 
     @Query("DELETE FROM activity_subtasks WHERE activityId = :activityId")
     suspend fun deleteForActivity(activityId: String)
+
+    @Query(
+        "SELECT activityId, COUNT(*) AS total, COALESCE(SUM(isDone), 0) AS done " +
+                "FROM activity_subtasks GROUP BY activityId",
+    )
+    fun observeCounts(): Flow<List<SubtaskCount>>
 }

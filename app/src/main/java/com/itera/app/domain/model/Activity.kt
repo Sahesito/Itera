@@ -73,6 +73,8 @@ data class ActivitySummary(
     val priority: Priority,
     val isCompleted: Boolean,
     val deadline: Deadline,
+    val subtasksTotal: Int = 0,
+    val subtasksDone: Int = 0,
 )
 
 fun Activity.toDraft() = ActivityDraft(

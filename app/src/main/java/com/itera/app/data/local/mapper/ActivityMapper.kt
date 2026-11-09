@@ -46,7 +46,7 @@ fun ReminderRule.toEntity(activityId: String): ReminderEntity = when (this) {
 
 fun SubtaskEntity.toDomain() = Subtask(id = id, title = title, isDone = isDone)
 
-fun ActivityEntity.toSummary() = ActivitySummary(
+fun ActivityEntity.toSummary(subtasksTotal: Int = 0, subtasksDone: Int = 0) = ActivitySummary(
     id = id,
     subjectId = subjectId,
     type = type,
@@ -55,6 +55,8 @@ fun ActivityEntity.toSummary() = ActivitySummary(
     priority = priority,
     isCompleted = isCompleted,
     deadline = deadline(),
+    subtasksTotal = subtasksTotal,
+    subtasksDone = subtasksDone,
 )
 
 fun ActivityWithDetails.toDomain() = Activity(

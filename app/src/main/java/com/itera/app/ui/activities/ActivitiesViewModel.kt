@@ -25,6 +25,9 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.util.UUID
 import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 
 data class ActivityRow(val activity: ActivitySummary, val subject: Subject?)
 
@@ -34,6 +37,10 @@ data class ActivitiesUiState(
     val activeSubjects: List<Subject> = emptyList(),
     val archivedSubjects: List<Subject> = emptyList(),
 )
+
+sealed interface ActivityEvent {
+    data class Completed(val id: String, val title: String) : ActivityEvent
+}
 
 @HiltViewModel
 class ActivitiesViewModel @Inject constructor(
@@ -62,7 +69,8 @@ class ActivitiesViewModel @Inject constructor(
 
     private val _editor = MutableStateFlow<ActivityEditorState?>(null)
     val editor: StateFlow<ActivityEditorState?> = _editor.asStateFlow()
-
+    private val _events = MutableSharedFlow<ActivityEvent>(extraBufferCapacity = 1)
+    val events: SharedFlow<ActivityEvent> = _events.asSharedFlow()
     private fun edit(change: (ActivityEditorState) -> ActivityEditorState) {
         _editor.update { current -> current?.let(change) }
     }
@@ -131,6 +139,37 @@ class ActivitiesViewModel @Inject constructor(
 
     fun onRemoveSubtask(id: String) = edit { state ->
         state.copy(subtasks = state.subtasks.filterNot { it.id == id })
+    }
+
+    // ---- Completing, deleting and checklist ----
+
+    fun onToggleCompleted(row: ActivityRow, completed: Boolean) {
+        viewModelScope.launch {
+            activityRepository.setCompleted(row.activity.id, completed)
+            if (completed) {
+                _events.tryEmit(ActivityEvent.Completed(row.activity.id, row.activity.title))
+            }
+        }
+    }
+
+    fun onUndoComplete(id: String) {
+        viewModelScope.launch { activityRepository.setCompleted(id, completed = false) }
+    }
+
+    fun onSubtaskDoneChange(id: String, done: Boolean) = edit { state ->
+        state.copy(subtasks = state.subtasks.map { if (it.id == id) it.copy(isDone = done) else it })
+    }
+
+    fun onDeleteRequest() = edit { it.copy(confirmingDelete = true) }
+
+    fun onDeleteCancel() = edit { it.copy(confirmingDelete = false) }
+
+    fun onDeleteConfirm() {
+        val id = _editor.value?.id ?: return
+        viewModelScope.launch {
+            activityRepository.delete(id)
+            _editor.value = null
+        }
     }
 
     // ---- Saving ----
