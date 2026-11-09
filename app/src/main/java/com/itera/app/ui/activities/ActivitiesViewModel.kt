@@ -1,0 +1,158 @@
+package com.itera.app.ui.activities
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.itera.app.data.repository.ActivityRepository
+import com.itera.app.data.repository.SaveActivityResult
+import com.itera.app.data.repository.SubjectRepository
+import com.itera.app.domain.model.ActivitySummary
+import com.itera.app.domain.model.ActivityType
+import com.itera.app.domain.model.Priority
+import com.itera.app.domain.model.ReminderRule
+import com.itera.app.domain.model.Subject
+import com.itera.app.domain.model.Subtask
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.Clock
+import java.time.LocalDate
+import java.time.LocalTime
+import java.util.UUID
+import javax.inject.Inject
+
+data class ActivityRow(val activity: ActivitySummary, val subject: Subject?)
+
+data class ActivitiesUiState(
+    val isLoading: Boolean = true,
+    val rows: List<ActivityRow> = emptyList(),
+    val activeSubjects: List<Subject> = emptyList(),
+    val archivedSubjects: List<Subject> = emptyList(),
+)
+
+@HiltViewModel
+class ActivitiesViewModel @Inject constructor(
+    private val activityRepository: ActivityRepository,
+    subjectRepository: SubjectRepository,
+    private val clock: Clock,
+) : ViewModel() {
+
+    val uiState: StateFlow<ActivitiesUiState> = combine(
+        activityRepository.observeSummaries(),
+        subjectRepository.activeSubjects,
+        subjectRepository.archivedSubjects,
+    ) { activities, active, archived ->
+        val subjectsById = (active + archived).associateBy { it.id }
+        ActivitiesUiState(
+            isLoading = false,
+            rows = activities.map { ActivityRow(it, subjectsById[it.subjectId]) },
+            activeSubjects = active,
+            archivedSubjects = archived,
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = ActivitiesUiState(),
+    )
+
+    private val _editor = MutableStateFlow<ActivityEditorState?>(null)
+    val editor: StateFlow<ActivityEditorState?> = _editor.asStateFlow()
+
+    private fun edit(change: (ActivityEditorState) -> ActivityEditorState) {
+        _editor.update { current -> current?.let(change) }
+    }
+
+    // ---- Opening and closing ----
+
+    fun onNewClick() {
+        _editor.value = ActivityEditorState(zone = clock.zone)
+    }
+
+    fun onEditClick(id: String) {
+        viewModelScope.launch {
+            activityRepository.get(id)?.let { _editor.value = it.toEditorState(clock.zone) }
+        }
+    }
+
+    fun onEditorDismiss() {
+        _editor.value = null
+    }
+
+    // ---- Fields ----
+
+    fun onTitleChange(value: String) = edit { it.copy(title = value, error = null) }
+    fun onDescriptionChange(value: String) = edit { it.copy(description = value) }
+    fun onNotesChange(value: String) = edit { it.copy(notes = value) }
+    fun onSubjectSelect(subjectId: String?) = edit { it.copy(subjectId = subjectId) }
+    fun onTypeSelect(type: ActivityType) = edit { it.copy(type = type, error = null) }
+    fun onCustomTypeLabelChange(value: String) = edit { it.copy(customTypeLabel = value, error = null) }
+    fun onPriorityChange(priority: Priority) = edit { it.copy(priority = priority) }
+
+    // ---- Deadline ----
+
+    fun onDeadlineModeChange(mode: DeadlineMode) = edit { state ->
+        state.copy(
+            deadlineMode = mode,
+            reminders = state.reminders.filter { rule ->
+                mode == DeadlineMode.EXACT ||
+                        (mode == DeadlineMode.DATE_ONLY && rule is ReminderRule.DayBeforeAt)
+            },
+            error = null,
+        )
+    }
+
+    fun onShowDatePicker() = edit { it.copy(showDatePicker = true) }
+    fun onDismissDatePicker() = edit { it.copy(showDatePicker = false) }
+    fun onDateSelected(date: LocalDate) =
+        edit { it.copy(date = date, showDatePicker = false, error = null) }
+
+    fun onShowTimePicker() = edit { it.copy(showTimePicker = true) }
+    fun onDismissTimePicker() = edit { it.copy(showTimePicker = false) }
+    fun onTimeSelected(time: LocalTime) =
+        edit { it.copy(time = time, showTimePicker = false, error = null) }
+
+    // ---- Reminders and subtasks ----
+
+    fun onReminderPresetToggle(preset: ReminderPreset) =
+        edit { it.copy(reminders = it.reminders.togglePreset(preset), error = null) }
+
+    fun onAddSubtask() = edit {
+        it.copy(subtasks = it.subtasks + Subtask(id = UUID.randomUUID().toString(), title = ""))
+    }
+
+    fun onSubtaskTitleChange(id: String, title: String) = edit { state ->
+        state.copy(subtasks = state.subtasks.map { if (it.id == id) it.copy(title = title) else it })
+    }
+
+    fun onRemoveSubtask(id: String) = edit { state ->
+        state.copy(subtasks = state.subtasks.filterNot { it.id == id })
+    }
+
+    // ---- Saving ----
+
+    fun onSave() {
+        val state = _editor.value ?: return
+        if (state.isSaving) return
+
+        when (val build = state.toDraft()) {
+            DraftBuild.DeadlineIncomplete ->
+                edit { it.copy(error = EditorError.DeadlineIncomplete) }
+
+            is DraftBuild.Ready -> {
+                edit { it.copy(isSaving = true, error = null) }
+                viewModelScope.launch {
+                    when (val result = activityRepository.save(build.draft)) {
+                        is SaveActivityResult.Saved -> _editor.value = null
+                        is SaveActivityResult.Invalid ->
+                            edit { it.copy(isSaving = false, error = EditorError.Domain(result.error)) }
+                    }
+                }
+            }
+        }
+    }
+}
