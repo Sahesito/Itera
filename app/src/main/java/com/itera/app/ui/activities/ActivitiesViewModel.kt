@@ -28,6 +28,13 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import com.itera.app.data.preferences.PreferencesRepository
+import com.itera.app.data.time.TimeTicker
+import com.itera.app.domain.time.DefaultWarningWindow
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
 
 data class ActivityRow(val activity: ActivitySummary, val subject: Subject?)
 
@@ -36,6 +43,9 @@ data class ActivitiesUiState(
     val rows: List<ActivityRow> = emptyList(),
     val activeSubjects: List<Subject> = emptyList(),
     val archivedSubjects: List<Subject> = emptyList(),
+    val now: Instant = Instant.EPOCH,
+    val zone: ZoneId = ZoneOffset.UTC,
+    val warningWindow: Duration = DefaultWarningWindow,
 )
 
 sealed interface ActivityEvent {
@@ -46,6 +56,8 @@ sealed interface ActivityEvent {
 class ActivitiesViewModel @Inject constructor(
     private val activityRepository: ActivityRepository,
     subjectRepository: SubjectRepository,
+    preferencesRepository: PreferencesRepository,
+    timeTicker: TimeTicker,
     private val clock: Clock,
 ) : ViewModel() {
 
@@ -53,13 +65,18 @@ class ActivitiesViewModel @Inject constructor(
         activityRepository.observeSummaries(),
         subjectRepository.activeSubjects,
         subjectRepository.archivedSubjects,
-    ) { activities, active, archived ->
+        preferencesRepository.preferences,
+        timeTicker.ticks(),
+    ) { activities, active, archived, preferences, now ->
         val subjectsById = (active + archived).associateBy { it.id }
         ActivitiesUiState(
             isLoading = false,
             rows = activities.map { ActivityRow(it, subjectsById[it.subjectId]) },
             activeSubjects = active,
             archivedSubjects = archived,
+            now = now,
+            zone = clock.zone,
+            warningWindow = preferences.warningWindow,
         )
     }.stateIn(
         scope = viewModelScope,
