@@ -17,7 +17,7 @@ data class TodayProgress(val done: Int, val total: Int) {
     val fraction: Float get() = if (total == 0) 0f else done.toFloat() / total
 }
 
-private fun dueDate(deadline: Deadline, zone: ZoneId): LocalDate? = when (deadline) {
+internal fun dueDate(deadline: Deadline, zone: ZoneId): LocalDate? = when (deadline) {
     Deadline.None -> null
     is Deadline.DateOnly -> deadline.date
     is Deadline.Exact -> deadline.instant.atZone(zone).toLocalDate()
