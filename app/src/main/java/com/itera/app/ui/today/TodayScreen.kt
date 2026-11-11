@@ -65,29 +65,16 @@ import com.itera.app.ui.theme.subjectColorById
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
-
+import com.itera.app.ui.activities.UndoCompletionEffect
+import com.itera.app.ui.activities.temporalStateColors
+import com.itera.app.ui.activities.temporalStateLabel
 @Composable
 fun TodayScreen(viewModel: ActivitiesViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val editor by viewModel.editor.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    LaunchedEffect(viewModel) {
-        viewModel.events.collect { event ->
-            when (event) {
-                is ActivityEvent.Completed -> {
-                    snackbarHostState.currentSnackbarData?.dismiss()
-                    val result = snackbarHostState.showSnackbar(
-                        message = "Marked as done",
-                        actionLabel = "Undo",
-                    )
-                    if (result == SnackbarResult.ActionPerformed) {
-                        viewModel.onUndoComplete(event.id)
-                    }
-                }
-            }
-        }
-    }
+    UndoCompletionEffect(viewModel, snackbarHostState)
 
     Box(modifier = Modifier.fillMaxSize()) {
         TodayContent(

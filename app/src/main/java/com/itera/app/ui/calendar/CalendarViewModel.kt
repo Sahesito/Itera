@@ -36,4 +36,7 @@ class CalendarViewModel @Inject constructor(
         _state.update { it.copy(filter = it.filter.toggleState(state)) }
 
     fun onClearFilters() = _state.update { it.copy(filter = CalendarFilter()) }
+
+    fun onOpenDay(date: LocalDate) =
+        _state.update { it.copy(selectedDate = date, mode = CalendarMode.DAY) }
 }

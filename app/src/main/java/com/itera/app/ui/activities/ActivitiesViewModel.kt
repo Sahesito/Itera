@@ -98,6 +98,14 @@ class ActivitiesViewModel @Inject constructor(
         _editor.value = ActivityEditorState(zone = clock.zone)
     }
 
+    /** Opens the editor with the day already chosen; the time is left for the user to pick. */
+    fun onNewClickOn(date: LocalDate) {
+        _editor.value = ActivityEditorState(
+            zone = clock.zone,
+            deadlineMode = DeadlineMode.EXACT,
+            date = date,
+        )
+    }
     fun onEditClick(id: String) {
         viewModelScope.launch {
             activityRepository.get(id)?.let { _editor.value = it.toEditorState(clock.zone) }

@@ -17,6 +17,7 @@ import com.itera.app.ui.theme.LocalReducedMotion
 import com.itera.app.ui.settings.SettingsScreen
 import com.itera.app.ui.subjects.SubjectsScreen
 import com.itera.app.ui.today.TodayScreen
+import com.itera.app.ui.calendar.CalendarScreen
 
 @Composable
 fun IteraNavHost(
@@ -38,9 +39,9 @@ fun IteraNavHost(
             composable(destination.route) {
                 when (destination) {
                     TopLevelDestination.Today -> TodayScreen()
+                    TopLevelDestination.Calendar -> CalendarScreen()
                     TopLevelDestination.Subjects -> SubjectsScreen()
                     TopLevelDestination.Settings -> SettingsScreen()
-                    else -> TabPlaceholder(destination)
                 }
             }
         }
