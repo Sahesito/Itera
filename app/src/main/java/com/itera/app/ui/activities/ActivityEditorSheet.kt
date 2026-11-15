@@ -56,6 +56,12 @@ import java.time.ZoneId
 import androidx.compose.material3.AlertDialog
 import androidx.compose.ui.Alignment
 import com.itera.app.ui.components.IteraCheckCircle
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
+import com.itera.app.ui.notifications.openNotificationSettings
+import com.itera.app.ui.notifications.rememberNotificationPermissionRequest
+import com.itera.app.ui.notifications.rememberNotificationsEnabled
+import java.time.Instant
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,6 +73,18 @@ fun ActivityEditorSheet(
     val spacing = IteraTheme.spacing
     val deviceZone = remember { ZoneId.systemDefault() }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val context = LocalContext.current
+    val notificationsEnabled by rememberNotificationsEnabled()
+    val requestNotifications = rememberNotificationPermissionRequest()
+    val skippedReminders = remember(
+        state.deadlineMode,
+        state.date,
+        state.time,
+        state.zone,
+        state.reminders,
+    ) {
+        state.skippedReminders(Instant.now(), deviceZone)
+    }
 
     val titleError = (state.error as? EditorError.Domain)?.error?.takeIf {
         it == ActivityError.BLANK_TITLE || it == ActivityError.TITLE_TOO_LONG
@@ -210,15 +228,33 @@ fun ActivityEditorSheet(
                 } else {
                     ChipRow {
                         presets.forEach { preset ->
+                            val selected = state.reminders.any { preset.matches(it) }
                             IteraChoiceChip(
                                 label = preset.label(),
-                                selected = state.reminders.any { preset.matches(it) },
-                                onClick = { viewModel.onReminderPresetToggle(preset) },
+                                selected = selected,
+                                onClick = {
+                                    // Ask for the permission at the moment it becomes useful.
+                                    if (!selected && !notificationsEnabled) requestNotifications()
+                                    viewModel.onReminderPresetToggle(preset)
+                                },
                                 role = Role.Checkbox,
                             )
                         }
                     }
-                    Hint("Reminders are saved with the activity. Notifications will start working in a later update.")
+                    if (skippedReminders.isNotEmpty()) {
+                        Hint(
+                            "Already in the past and will be skipped: " +
+                                    skippedReminders.joinToString { reminderLabel(it) } + ".",
+                        )
+                    }
+                    if (state.reminders.isNotEmpty() && !notificationsEnabled) {
+                        Hint("Notifications are turned off for Itera, so these reminders will not show.")
+                        IteraButton(
+                            text = "Open notification settings",
+                            onClick = { openNotificationSettings(context) },
+                            variant = IteraButtonVariant.Tertiary,
+                        )
+                    }
                 }
             }
 
