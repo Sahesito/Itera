@@ -61,4 +61,8 @@ interface ActivityDao {
 
     @Query("DELETE FROM activities WHERE id = :id")
     suspend fun deleteById(id: String)
+
+    @Transaction
+    @Query("SELECT * FROM activities WHERE isCompleted = 0 AND dueEffectiveAtMs IS NOT NULL")
+    suspend fun getPendingDetails(): List<ActivityWithDetails>
 }

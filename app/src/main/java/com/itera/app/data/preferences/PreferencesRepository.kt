@@ -30,6 +30,10 @@ class PreferencesRepository @Inject constructor(
         require(hours in AllowedWarningWindowHours) { "Unsupported warning window: $hours h" }
         dataStore.edit { it[PreferenceKeys.WARNING_WINDOW_HOURS] = hours }
     }
+
+    suspend fun setRemindersEnabled(enabled: Boolean) {
+        dataStore.edit { it[PreferenceKeys.REMINDERS_ENABLED] = enabled }
+    }
 }
 
 private fun Preferences.toUserPreferences(): UserPreferences {
@@ -39,5 +43,9 @@ private fun Preferences.toUserPreferences(): UserPreferences {
     val warningHours = this[PreferenceKeys.WARNING_WINDOW_HOURS]
         ?.takeIf { it in AllowedWarningWindowHours }
         ?: DefaultWarningWindowHours
-    return UserPreferences(themeMode = theme, warningWindowHours = warningHours)
+    return UserPreferences(
+        themeMode = theme,
+        warningWindowHours = warningHours,
+        remindersEnabled = this[PreferenceKeys.REMINDERS_ENABLED] ?: true,
+    )
 }

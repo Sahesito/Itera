@@ -96,4 +96,16 @@ class PreferencesRepositoryTest {
             assertEquals(24, preferences.warningWindowHours)
         }
     }
+
+    @Test
+    fun reminders_are_on_by_default_and_the_switch_is_saved() {
+        runBlocking {
+            val repository = PreferencesRepository(newStore())
+            assertEquals(true, repository.preferences.first().remindersEnabled)
+
+            repository.setRemindersEnabled(false)
+
+            assertEquals(false, repository.preferences.first().remindersEnabled)
+        }
+    }
 }

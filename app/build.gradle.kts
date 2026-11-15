@@ -36,11 +36,24 @@ android {
     buildFeatures {
         compose = true
     }
+
+    sourceSets {
+        // Exported Room schemas become test assets so migrations can be validated.
+        getByName("androidTest").assets.srcDir("$projectDir/schemas")
+    }
 }
 
 ksp {
     // Exports the Room schema as JSON so future migrations can be tested.
     arg("room.schemaLocation", "$projectDir/schemas")
+}
+
+configurations.configureEach {
+    resolutionStrategy {
+        // Room's schema reader needs kotlinx-serialization 1.8 or newer.
+        force("org.jetbrains.kotlinx:kotlinx-serialization-core:1.9.0")
+        force("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
+    }
 }
 
 dependencies {
@@ -80,4 +93,5 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    androidTestImplementation(libs.androidx.room.testing)
 }
