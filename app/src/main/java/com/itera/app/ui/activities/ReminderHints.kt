@@ -24,6 +24,10 @@ fun reminderLabel(rule: ReminderRule): String = when (rule) {
 }
 
 private fun minutesText(minutes: Int): String = when {
+    minutes % 1_440 == 0 -> {
+        val days = minutes / 1_440
+        if (days == 1) "1 day" else "$days days"
+    }
     minutes % 60 == 0 -> {
         val hours = minutes / 60
         if (hours == 1) "1 hour" else "$hours hours"

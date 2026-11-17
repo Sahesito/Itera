@@ -46,6 +46,7 @@ data class ActivityEditorState(
     val error: EditorError? = null,
     val isSaving: Boolean = false,
     val confirmingDelete: Boolean = false,
+    val showCustomReminder: Boolean = false,
 )
 
 sealed interface DraftBuild {

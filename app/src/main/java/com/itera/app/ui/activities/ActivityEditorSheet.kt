@@ -226,6 +226,7 @@ fun ActivityEditorSheet(
                 if (presets.isEmpty()) {
                     Hint("Add a deadline to set reminders.")
                 } else {
+                    val customRules = state.reminders.filter { rule -> presets.none { it.matches(rule) } }
                     ChipRow {
                         presets.forEach { preset ->
                             val selected = state.reminders.any { preset.matches(it) }
@@ -240,6 +241,22 @@ fun ActivityEditorSheet(
                                 role = Role.Checkbox,
                             )
                         }
+                        customRules.forEach { rule ->
+                            IteraChoiceChip(
+                                label = reminderLabel(rule).replaceFirstChar { it.uppercase() },
+                                selected = true,
+                                onClick = { viewModel.onRemoveReminder(rule.id) },
+                                role = Role.Checkbox,
+                            )
+                        }
+                        IteraChoiceChip(
+                            label = "+ Custom",
+                            selected = false,
+                            onClick = viewModel::onShowCustomReminder,
+                        )
+                    }
+                    if (customRules.isNotEmpty()) {
+                        Hint("Tap a custom reminder to remove it.")
                     }
                     if (skippedReminders.isNotEmpty()) {
                         Hint(
@@ -366,7 +383,16 @@ fun ActivityEditorSheet(
             },
         )
     }
-
+    if (state.showCustomReminder) {
+        CustomReminderDialog(
+            allowMinutesBefore = state.deadlineMode == DeadlineMode.EXACT,
+            onConfirm = { rule ->
+                if (!notificationsEnabled) requestNotifications()
+                viewModel.onAddReminder(rule)
+            },
+            onDismiss = viewModel::onDismissCustomReminder,
+        )
+    }
     if (state.showDatePicker) {
         IteraDatePickerDialog(
             initialDate = state.date ?: LocalDate.now(state.zone),

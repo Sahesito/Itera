@@ -150,6 +150,22 @@ class ActivitiesViewModel @Inject constructor(
         edit { it.copy(time = time, showTimePicker = false, error = null) }
 
     // ---- Reminders and subtasks ----
+    fun onShowCustomReminder() = edit { it.copy(showCustomReminder = true) }
+
+    fun onDismissCustomReminder() = edit { it.copy(showCustomReminder = false) }
+
+    fun onAddReminder(rule: ReminderRule) = edit { state ->
+        val reminders = if (state.reminders.any { it.sameTimingAs(rule) }) {
+            state.reminders
+        } else {
+            state.reminders + rule
+        }
+        state.copy(reminders = reminders, showCustomReminder = false, error = null)
+    }
+
+    fun onRemoveReminder(id: String) = edit { state ->
+        state.copy(reminders = state.reminders.filterNot { it.id == id })
+    }
 
     fun onReminderPresetToggle(preset: ReminderPreset) =
         edit { it.copy(reminders = it.reminders.togglePreset(preset), error = null) }
