@@ -48,6 +48,11 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
+// Makes sure the freshly exported Room schema exists before it is packaged with the tests.
+tasks.matching { it.name == "mergeDebugAndroidTestAssets" }.configureEach {
+    dependsOn("kspDebugKotlin")
+}
+
 configurations.configureEach {
     resolutionStrategy {
         // Room's schema reader needs kotlinx-serialization 1.8 or newer.

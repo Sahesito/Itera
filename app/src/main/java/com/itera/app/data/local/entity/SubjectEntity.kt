@@ -1,5 +1,6 @@
 package com.itera.app.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -12,4 +13,7 @@ data class SubjectEntity(
     val isArchived: Boolean = false,
     val createdAtMs: Long,
     val updatedAtMs: Long,
+    @ColumnInfo(defaultValue = "20.0") val gradeMax: Double = 20.0,
+    @ColumnInfo(defaultValue = "11.0") val passingGrade: Double = 11.0,
+    @ColumnInfo(defaultValue = "70") val minAttendancePercent: Int = 70,
 )

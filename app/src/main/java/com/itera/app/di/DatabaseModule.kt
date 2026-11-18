@@ -16,6 +16,9 @@ import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 import com.itera.app.data.local.MIGRATION_1_2
 import com.itera.app.data.local.dao.ScheduledReminderDao
+import com.itera.app.data.local.MIGRATION_2_3
+import com.itera.app.data.local.dao.AssessmentDao
+import com.itera.app.data.local.dao.AttendanceDao
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -26,7 +29,7 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): IteraDatabase =
         Room.databaseBuilder(context, IteraDatabase::class.java, IteraDatabase.NAME)
-            .addMigrations(MIGRATION_1_2)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
             .build()
 
     @Provides
@@ -47,5 +50,9 @@ object DatabaseModule {
     @Provides
     fun provideMaterialDao(db: IteraDatabase): MaterialDao = db.materialDao()
 
+    @Provides
+    fun provideAttendanceDao(db: IteraDatabase): AttendanceDao = db.attendanceDao()
 
+    @Provides
+    fun provideAssessmentDao(db: IteraDatabase): AssessmentDao = db.assessmentDao()
 }

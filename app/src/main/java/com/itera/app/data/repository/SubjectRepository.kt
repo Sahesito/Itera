@@ -69,4 +69,7 @@ private fun SubjectEntity.toDomain() = Subject(
     name = name,
     colorId = colorId,
     isArchived = isArchived,
+    gradeMax = gradeMax,
+    passingGrade = passingGrade,
+    minAttendancePercent = minAttendancePercent,
 )
