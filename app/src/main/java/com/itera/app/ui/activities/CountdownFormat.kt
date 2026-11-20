@@ -68,7 +68,7 @@ private fun untilText(
     }
     if (duration < Duration.ofHours(6)) {
         val hours = duration.toHours()
-        val minutes = duration.toMinutesPart().toLong()
+        val minutes = duration.toMinutes() % 60
         return "Due in " + join(
             quantity(hours, "hour"),
             minutes.takeIf { it > 0 }?.let { quantity(it, "minute") },
@@ -82,7 +82,7 @@ private fun untilText(
         today.plusDays(1) -> "Due tomorrow at $time"
         else -> {
             val days = duration.toDays()
-            val hours = duration.toHoursPart().toLong()
+            val hours = duration.toHours() % 24
             when {
                 days == 0L -> "Due in ${quantity(hours, "hour")}"
                 days < 7 -> "Due in " + join(
@@ -101,14 +101,14 @@ private fun sinceText(duration: Duration): String {
     if (seconds < 3_600) return "Overdue by ${quantity(duration.toMinutes(), "minute")}"
     if (duration < Duration.ofDays(1)) {
         val hours = duration.toHours()
-        val minutes = duration.toMinutesPart().toLong()
+        val minutes = duration.toMinutes() % 60
         return "Overdue by " + join(
             quantity(hours, "hour"),
             minutes.takeIf { hours < 6 && it > 0 }?.let { quantity(it, "minute") },
         )
     }
     val days = duration.toDays()
-    val hours = duration.toHoursPart().toLong()
+    val hours = duration.toHours() % 24
     return "Overdue by " + join(
         quantity(days, "day"),
         hours.takeIf { days < 7 && it > 0 }?.let { quantity(it, "hour") },

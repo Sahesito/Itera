@@ -2,6 +2,7 @@ package com.itera.app.ui.subjects
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,14 +12,16 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -35,6 +38,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.itera.app.data.repository.MAX_SUBJECT_NAME_LENGTH
 import com.itera.app.data.repository.SubjectError
+import com.itera.app.domain.academic.AttendanceSummary
+import com.itera.app.domain.academic.attendanceHealth
 import com.itera.app.domain.model.Subject
 import com.itera.app.ui.components.EmptyState
 import com.itera.app.ui.components.IteraButton
@@ -51,14 +56,18 @@ import com.itera.app.ui.theme.IteraTheme
 import com.itera.app.ui.theme.subjectColorById
 
 @Composable
-fun SubjectsScreen(viewModel: SubjectsViewModel = hiltViewModel()) {
+fun SubjectsScreen(
+    onOpenSubject: (String) -> Unit,
+    viewModel: SubjectsViewModel = hiltViewModel(),
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val editor by viewModel.editor.collectAsStateWithLifecycle()
 
     SubjectsContent(
         state = state,
         onAdd = viewModel::onAddClick,
-        onSubjectClick = viewModel::onEditClick,
+        onOpenSubject = onOpenSubject,
+        onEditSubject = viewModel::onEditClick,
     )
 
     editor?.let { editorState ->
@@ -77,8 +86,8 @@ fun SubjectsScreen(viewModel: SubjectsViewModel = hiltViewModel()) {
                 title = { Text("Delete subject?") },
                 text = {
                     Text(
-                        "Its activities will not be deleted. They will stay in your list " +
-                                "without a subject.",
+                        "Its attendance and grades will be deleted. Its activities will not be " +
+                                "deleted; they will stay in your list without a subject.",
                     )
                 },
                 confirmButton = {
@@ -104,7 +113,8 @@ fun SubjectsScreen(viewModel: SubjectsViewModel = hiltViewModel()) {
 private fun SubjectsContent(
     state: SubjectsUiState,
     onAdd: () -> Unit,
-    onSubjectClick: (Subject) -> Unit,
+    onOpenSubject: (String) -> Unit,
+    onEditSubject: (Subject) -> Unit,
 ) {
     val spacing = IteraTheme.spacing
 
@@ -157,7 +167,12 @@ private fun SubjectsContent(
 
                 else -> {
                     items(state.active, key = { it.id }) { subject ->
-                        SubjectCard(subject = subject, onClick = { onSubjectClick(subject) })
+                        SubjectCard(
+                            subject = subject,
+                            attendance = state.attendance[subject.id],
+                            onOpen = { onOpenSubject(subject.id) },
+                            onEdit = { onEditSubject(subject) },
+                        )
                     }
                     if (state.archived.isNotEmpty()) {
                         item(key = "archivedHeader") {
@@ -169,7 +184,12 @@ private fun SubjectsContent(
                             )
                         }
                         items(state.archived, key = { it.id }) { subject ->
-                            SubjectCard(subject = subject, onClick = { onSubjectClick(subject) })
+                            SubjectCard(
+                                subject = subject,
+                                attendance = state.attendance[subject.id],
+                                onOpen = { onOpenSubject(subject.id) },
+                                onEdit = { onEditSubject(subject) },
+                            )
                         }
                     }
                 }
@@ -179,25 +199,65 @@ private fun SubjectsContent(
 }
 
 @Composable
-private fun SubjectCard(subject: Subject, onClick: () -> Unit) {
+private fun SubjectCard(
+    subject: Subject,
+    attendance: AttendanceSummary?,
+    onOpen: () -> Unit,
+    onEdit: () -> Unit,
+) {
     val color = subjectColorById(subject.colorId)
+    val percent = attendance?.percent
+    val health = attendance?.let { attendanceHealth(it, subject.minAttendancePercent) }
 
     IteraCard(
         modifier = Modifier
             .fillMaxWidth()
             .alpha(if (subject.isArchived) 0.7f else 1f),
-        onClick = onClick,
+        onClick = onOpen,
         containerColor = color.themedContainer(),
         accentColor = color.themedAccent(),
     ) {
-        Text(
-            text = subject.name,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        if (subject.isArchived) {
-            Row(modifier = Modifier.padding(top = 8.dp)) {
-                IteraTag(text = "Archived", colors = IteraTheme.colors.noDeadline)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    text = subject.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                if (percent != null && health != null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = "${percentText(percent)} attendance",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        IteraTag(text = health.label(), colors = health.colors(IteraTheme.colors))
+                    }
+                } else {
+                    Text(
+                        text = "No attendance yet",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (subject.isArchived) {
+                    IteraTag(text = "Archived", colors = IteraTheme.colors.noDeadline)
+                }
+            }
+            IconButton(onClick = onEdit) {
+                Icon(
+                    imageVector = Icons.Default.Edit,
+                    contentDescription = "Edit ${subject.name}",
+                )
             }
         }
     }

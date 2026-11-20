@@ -2,9 +2,11 @@ package com.itera.app.ui.subjects
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.itera.app.data.repository.AttendanceRepository
 import com.itera.app.data.repository.SaveSubjectResult
 import com.itera.app.data.repository.SubjectError
 import com.itera.app.data.repository.SubjectRepository
+import com.itera.app.domain.academic.AttendanceSummary
 import com.itera.app.domain.model.Subject
 import com.itera.app.ui.theme.SubjectPalette
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -22,6 +24,7 @@ data class SubjectsUiState(
     val isLoading: Boolean = true,
     val active: List<Subject> = emptyList(),
     val archived: List<Subject> = emptyList(),
+    val attendance: Map<String, AttendanceSummary> = emptyMap(),
 )
 
 data class SubjectEditorState(
@@ -37,13 +40,20 @@ data class SubjectEditorState(
 @HiltViewModel
 class SubjectsViewModel @Inject constructor(
     private val repository: SubjectRepository,
+    attendanceRepository: AttendanceRepository,
 ) : ViewModel() {
 
     val uiState: StateFlow<SubjectsUiState> = combine(
         repository.activeSubjects,
         repository.archivedSubjects,
-    ) { active, archived ->
-        SubjectsUiState(isLoading = false, active = active, archived = archived)
+        attendanceRepository.observeSummaries(),
+    ) { active, archived, attendance ->
+        SubjectsUiState(
+            isLoading = false,
+            active = active,
+            archived = archived,
+            attendance = attendance,
+        )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
