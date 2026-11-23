@@ -19,12 +19,15 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import com.itera.app.data.repository.GradesRepository
+import com.itera.app.domain.academic.GradeSummary
 
 data class SubjectsUiState(
     val isLoading: Boolean = true,
     val active: List<Subject> = emptyList(),
     val archived: List<Subject> = emptyList(),
     val attendance: Map<String, AttendanceSummary> = emptyMap(),
+    val grades: Map<String, GradeSummary> = emptyMap(),
 )
 
 data class SubjectEditorState(
@@ -41,18 +44,21 @@ data class SubjectEditorState(
 class SubjectsViewModel @Inject constructor(
     private val repository: SubjectRepository,
     attendanceRepository: AttendanceRepository,
+    gradesRepository: GradesRepository,
 ) : ViewModel() {
 
     val uiState: StateFlow<SubjectsUiState> = combine(
         repository.activeSubjects,
         repository.archivedSubjects,
         attendanceRepository.observeSummaries(),
-    ) { active, archived, attendance ->
+        gradesRepository.observeSummaries(),
+    ) { active, archived, attendance, grades ->
         SubjectsUiState(
             isLoading = false,
             active = active,
             archived = archived,
             attendance = attendance,
+            grades = grades,
         )
     }.stateIn(
         scope = viewModelScope,

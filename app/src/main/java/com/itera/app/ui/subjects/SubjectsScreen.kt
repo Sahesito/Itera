@@ -39,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.itera.app.data.repository.MAX_SUBJECT_NAME_LENGTH
 import com.itera.app.data.repository.SubjectError
 import com.itera.app.domain.academic.AttendanceSummary
+import com.itera.app.domain.academic.GradeSummary
 import com.itera.app.domain.academic.attendanceHealth
 import com.itera.app.domain.model.Subject
 import com.itera.app.ui.components.EmptyState
@@ -170,6 +171,7 @@ private fun SubjectsContent(
                         SubjectCard(
                             subject = subject,
                             attendance = state.attendance[subject.id],
+                            grades = state.grades[subject.id],
                             onOpen = { onOpenSubject(subject.id) },
                             onEdit = { onEditSubject(subject) },
                         )
@@ -187,6 +189,7 @@ private fun SubjectsContent(
                             SubjectCard(
                                 subject = subject,
                                 attendance = state.attendance[subject.id],
+                                grades = state.grades[subject.id],
                                 onOpen = { onOpenSubject(subject.id) },
                                 onEdit = { onEditSubject(subject) },
                             )
@@ -202,6 +205,7 @@ private fun SubjectsContent(
 private fun SubjectCard(
     subject: Subject,
     attendance: AttendanceSummary?,
+    grades: GradeSummary?,
     onOpen: () -> Unit,
     onEdit: () -> Unit,
 ) {
@@ -249,6 +253,14 @@ private fun SubjectCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                grades?.average?.let { average ->
+                    Text(
+                        text = "Average ${formatNumber(average)} / ${formatNumber(subject.gradeMax)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
                 if (subject.isArchived) {
                     IteraTag(text = "Archived", colors = IteraTheme.colors.noDeadline)
                 }
